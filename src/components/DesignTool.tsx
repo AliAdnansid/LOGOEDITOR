@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -6,10 +6,23 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Type, Image, Square, Circle, Palette, Download } from "lucide-react";
+import { useTemplate } from "@/contexts/TemplateContext";
+import { EditableCanvas } from "@/components/EditableCanvas";
+
+// Import template images
+import template1 from "@/assets/Templates/WhatsApp Image 2025-08-09 at 12.52.43 AM.jpeg";
+import template2 from "@/assets/Templates/WhatsApp Image 2025-08-09 at 12.52.44 AM.jpeg";
+import template3 from "@/assets/Templates/WhatsApp Image 2025-08-09 at 12.52.44 AM (1).jpeg";
+import template4 from "@/assets/Templates/WhatsApp Image 2025-08-09 at 12.52.45 AM.jpeg";
+import template5 from "@/assets/Templates/WhatsApp Image 2025-08-09 at 12.52.45 AM (1).jpeg";
+import template6 from "@/assets/Templates/WhatsApp Image 2025-08-09 at 12.52.45 AM (2).jpeg";
+
 
 export const DesignTool = () => {
   const [selectedTool, setSelectedTool] = useState("text");
   const [canvasColor, setCanvasColor] = useState("#ffffff");
+  const [newTextValue, setNewTextValue] = useState("");
+  const { selectedTemplate, setSelectedTemplate } = useTemplate();
 
   const tools = [
     { id: "text", icon: Type, label: "Text" },
@@ -19,10 +32,12 @@ export const DesignTool = () => {
   ];
 
   const signTemplates = [
-    { id: 1, name: "Warning Sign", category: "Safety", preview: "🚨 WARNING" },
-    { id: 2, name: "Business Hours", category: "Business", preview: "🕒 HOURS" },
-    { id: 3, name: "For Sale", category: "Real Estate", preview: "🏠 FOR SALE" },
-    { id: 4, name: "No Parking", category: "Traffic", preview: "🚫 NO PARKING" }
+    { id: 1, name: "Warning Sign", category: "Safety", image: template1 },
+    { id: 2, name: "Business Hours", category: "Business", image: template2 },
+    { id: 3, name: "For Sale", category: "Real Estate", image: template3 },
+    { id: 4, name: "No Parking", category: "Traffic", image: template4 },
+    { id: 5, name: "Open Sign", category: "Business", image: template5 },
+    { id: 6, name: "Custom Template", category: "Miscellaneous", image: template6 }
   ];
 
   return (
@@ -39,12 +54,24 @@ export const DesignTool = () => {
           {/* Templates Sidebar */}
           <Card className="p-4">
             <h3 className="font-semibold mb-4">Templates</h3>
-            <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
               {signTemplates.map((template) => (
-                <div key={template.id} className="p-3 border rounded-lg hover:bg-muted cursor-pointer">
-                  <div className="text-2xl mb-1">{template.preview}</div>
-                  <div className="text-sm font-medium">{template.name}</div>
-                  <Badge variant="secondary" className="text-xs">{template.category}</Badge>
+                <div 
+                  key={template.id} 
+                  className={`border rounded-lg hover:bg-muted cursor-pointer overflow-hidden ${selectedTemplate?.id === template.id ? 'ring-2 ring-primary' : ''}`}
+                  onClick={() => setSelectedTemplate(template)}
+                >
+                  <div className="aspect-[4/3] overflow-hidden">
+                    <img 
+                      src={template.image} 
+                      alt={template.name}
+                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+                  <div className="p-2">
+                    <div className="text-sm font-medium">{template.name}</div>
+                    <Badge variant="secondary" className="text-xs mt-1">{template.category}</Badge>
+                  </div>
                 </div>
               ))}
             </div>
@@ -55,36 +82,7 @@ export const DesignTool = () => {
 
           {/* Design Canvas */}
           <div className="lg:col-span-2">
-            <Card className="p-4">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="font-semibold">Design Canvas</h3>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm">Undo</Button>
-                  <Button variant="outline" size="sm">Redo</Button>
-                </div>
-              </div>
-              
-              {/* Canvas Area */}
-              <div 
-                className="w-full h-96 border-2 border-dashed border-muted-foreground/30 rounded-lg flex items-center justify-center relative overflow-hidden"
-                style={{ backgroundColor: canvasColor }}
-              >
-                <div className="text-center">
-                  <div className="text-4xl font-bold text-foreground mb-2">YOUR DESIGN</div>
-                  <div className="text-muted-foreground">Click to add text, images, or shapes</div>
-                </div>
-              </div>
-
-              <div className="flex justify-between items-center mt-4">
-                <div className="text-sm text-muted-foreground">
-                  Canvas: 12" x 8" • 300 DPI
-                </div>
-                <Button>
-                  <Download className="w-4 h-4 mr-2" />
-                  Download Design
-                </Button>
-              </div>
-            </Card>
+            <EditableCanvas />
           </div>
 
           {/* Tools Sidebar */}
@@ -113,8 +111,49 @@ export const DesignTool = () => {
                 <>
                   <div>
                     <label className="text-sm font-medium">Add Text</label>
-                    <Input placeholder="Enter your text" className="mt-1" />
+                    <div className="flex gap-2 mt-1">
+                      <Input 
+                        placeholder="Enter your text" 
+                        className="flex-1" 
+                        value={newTextValue}
+                        onChange={(e) => setNewTextValue(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && newTextValue.trim()) {
+                            const canvasRef = document.querySelector('.EditableCanvas');
+                            if (canvasRef) {
+                              const addTextEvent = new CustomEvent('addText', { detail: newTextValue });
+                              canvasRef.dispatchEvent(addTextEvent);
+                              setNewTextValue(""); // Clear the input after adding
+                            }
+                          }
+                        }}
+                      />
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => {
+                          if (newTextValue.trim()) {
+                            const canvasRef = document.querySelector('.EditableCanvas');
+                            if (canvasRef) {
+                              const addTextEvent = new CustomEvent('addText', { detail: newTextValue });
+                              canvasRef.dispatchEvent(addTextEvent);
+                              setNewTextValue(""); // Clear the input after adding
+                            }
+                          } else {
+                            // If no text is entered, add default text
+                            const canvasRef = document.querySelector('.EditableCanvas');
+                            if (canvasRef) {
+                              const addTextEvent = new CustomEvent('addText');
+                              canvasRef.dispatchEvent(addTextEvent);
+                            }
+                          }
+                        }}
+                      >
+                        Add
+                      </Button>
+                    </div>
                   </div>
+
                   <div>
                     <label className="text-sm font-medium">Font Family</label>
                     <Select>
@@ -132,6 +171,23 @@ export const DesignTool = () => {
                     <label className="text-sm font-medium">Font Size</label>
                     <Input type="number" placeholder="24" className="mt-1" />
                   </div>
+                  <div>
+                    <label className="text-sm font-medium">Text Color</label>
+                    <div className="flex gap-2 mt-1">
+                      <Input 
+                        type="color" 
+                        defaultValue="#000000"
+                        onChange={(e) => {
+                          const canvasRef = document.querySelector('.EditableCanvas');
+                          if (canvasRef) {
+                            const changeTextColorEvent = new CustomEvent('changeTextColor', { detail: e.target.value });
+                            canvasRef.dispatchEvent(changeTextColorEvent);
+                          }
+                        }}
+                        className="w-12 h-10 p-1"
+                      />
+                    </div>
+                  </div>
                 </>
               )}
 
@@ -143,12 +199,26 @@ export const DesignTool = () => {
                       <Input 
                         type="color" 
                         value={canvasColor}
-                        onChange={(e) => setCanvasColor(e.target.value)}
+                        onChange={(e) => {
+                          setCanvasColor(e.target.value);
+                          const canvasRef = document.querySelector('.EditableCanvas');
+                          if (canvasRef) {
+                            const changeColorEvent = new CustomEvent('canvasBackgroundChange', { detail: e.target.value });
+                            document.dispatchEvent(changeColorEvent);
+                          }
+                        }}
                         className="w-12 h-10 p-1"
                       />
                       <Input 
                         value={canvasColor}
-                        onChange={(e) => setCanvasColor(e.target.value)}
+                        onChange={(e) => {
+                          setCanvasColor(e.target.value);
+                          const canvasRef = document.querySelector('.EditableCanvas');
+                          if (canvasRef) {
+                            const changeColorEvent = new CustomEvent('canvasBackgroundChange', { detail: e.target.value });
+                            document.dispatchEvent(changeColorEvent);
+                          }
+                        }}
                         className="flex-1"
                       />
                     </div>
@@ -157,17 +227,67 @@ export const DesignTool = () => {
               )}
 
               {selectedTool === "shape" && (
-                <div className="grid grid-cols-3 gap-2">
-                  <Button variant="outline" size="sm">
-                    <Square className="w-4 h-4" />
-                  </Button>
-                  <Button variant="outline" size="sm">
-                    <Circle className="w-4 h-4" />
-                  </Button>
-                  <Button variant="outline" size="sm">
-                    ▲
-                  </Button>
-                </div>
+                <>
+                  <div className="grid grid-cols-3 gap-2 mb-4">
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => {
+                        const canvasRef = document.querySelector('.EditableCanvas');
+                        if (canvasRef) {
+                          const addRectangleEvent = new CustomEvent('addShape', { detail: 'rectangle' });
+                          canvasRef.dispatchEvent(addRectangleEvent);
+                        }
+                      }}
+                    >
+                      <Square className="w-4 h-4" />
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => {
+                        const canvasRef = document.querySelector('.EditableCanvas');
+                        if (canvasRef) {
+                          const addCircleEvent = new CustomEvent('addShape', { detail: 'circle' });
+                          canvasRef.dispatchEvent(addCircleEvent);
+                        }
+                      }}
+                    >
+                      <Circle className="w-4 h-4" />
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => {
+                        const canvasRef = document.querySelector('.EditableCanvas');
+                        if (canvasRef) {
+                          const addTriangleEvent = new CustomEvent('addShape', { detail: 'triangle' });
+                          canvasRef.dispatchEvent(addTriangleEvent);
+                        }
+                      }}
+                    >
+                      ▲
+                    </Button>
+                  </div>
+                  
+                  <div>
+                    <label className="text-sm font-medium">Shape Color</label>
+                    <div className="flex gap-2 mt-1">
+                      <Input 
+                        type="color" 
+                        defaultValue="#3b82f6"
+                        onChange={(e) => {
+                          const canvasRef = document.querySelector('.EditableCanvas');
+                          if (canvasRef) {
+                            const changeShapeColorEvent = new CustomEvent('changeShapeColor', { detail: e.target.value });
+                            canvasRef.dispatchEvent(changeShapeColorEvent);
+                          }
+                        }}
+                        className="w-12 h-10 p-1"
+                      />
+                    </div>
+                  </div>
+                </>
               )}
             </div>
 

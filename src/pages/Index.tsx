@@ -5,6 +5,7 @@ import { DesignTool } from "@/components/DesignTool";
 import { Features } from "@/components/Features";
 import { FAQ } from "@/components/FAQ";
 import { Footer } from "@/components/Footer";
+import { TemplateProvider } from "@/contexts/TemplateContext";
 
 const Index = () => {
   return (
@@ -12,7 +13,9 @@ const Index = () => {
       <Header />
       <Hero />
       <ProductGrid />
-      <DesignTool />
+      <TemplateProvider>
+        <DesignTool />
+      </TemplateProvider>
       <Features />
       <FAQ />
       <Footer />
