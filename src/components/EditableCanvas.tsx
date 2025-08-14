@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
+
 interface BaseElement {
   id: string;
   type: string;
@@ -31,12 +32,15 @@ interface TextElement extends BaseElement {
   fontFamily: string;
   fontSize: string;
   color: string;
+  isBold?: boolean;
+  isItalic?: boolean;
+  isUnderline?: boolean;
   isEditing?: boolean;
 }
 
 interface ShapeElement extends BaseElement {
   type: 'shape';
-  shapeType: 'rectangle' | 'circle' | 'triangle';
+  shapeType: 'rectangle' | 'circle' | 'triangle' | 'diamond' | 'oval' | 'star';
   backgroundColor: string;
 }
 
@@ -204,6 +208,9 @@ export const EditableCanvas = () => {
       fontFamily: 'Arial',
       fontSize: '24px',
       color: '#000000',
+      isBold: false,
+      isItalic: false,
+      isUnderline: false,
       style: {
         position: 'absolute',
         width: 'auto',
@@ -238,6 +245,36 @@ export const EditableCanvas = () => {
         position: 'absolute',
         width: '100px',
         height: '100px',
+        top: '50%',
+        left: '50%',
+        transform: 'translate(-50%, -50%)',
+        zIndex: `${highestZIndex + 1}`
+      }
+    };
+    
+    const newElements = [...elements, newElement];
+    setElements(newElements);
+    saveToHistory(newElements);
+    setSelectedId(newElement.id);
+  };
+
+  // Add image element to canvas
+  const addImageElement = (src: string, alt: string) => {
+    // Find the highest z-index
+    const highestZIndex = elements.reduce((highest, el) => {
+      const currentZ = parseInt(el.style.zIndex || '0');
+      return currentZ > highest ? currentZ : highest;
+    }, 0);
+    
+    const newElement: ImageElement = {
+      id: `image-${Date.now()}`,
+      type: 'image',
+      src,
+      alt,
+      style: {
+        position: 'absolute',
+        width: '200px',
+        height: 'auto',
         top: '50%',
         left: '50%',
         transform: 'translate(-50%, -50%)',
@@ -324,6 +361,8 @@ export const EditableCanvas = () => {
     setSelectedId(null);
   };
   
+
+  
   const renderElement = (element: CanvasElement) => {
     console.log('Rendering element:', element);
     switch (element.type) {
@@ -355,6 +394,9 @@ export const EditableCanvas = () => {
               fontFamily: element.fontFamily,
               fontSize: element.fontSize,
               color: element.color,
+              fontWeight: element.isBold ? 'bold' : 'normal',
+              fontStyle: element.isItalic ? 'italic' : 'normal',
+              textDecoration: element.isUnderline ? 'underline' : 'none',
               whiteSpace: 'nowrap',
               display: editingTextId === element.id ? 'none' : 'block'
             }}
@@ -453,6 +495,99 @@ export const EditableCanvas = () => {
               />
             </div>
           );
+        } else if (element.shapeType === 'diamond') {
+          console.log('Rendering diamond with ID:', element.id);
+          return (
+            <div
+              key={element.id}
+              id={element.id}
+              style={{
+                ...element.style,
+                position: 'absolute',
+                width: '100px',
+                height: '100px',
+                overflow: 'visible'
+              }}
+              onClick={(e) => {
+                console.log('Diamond clicked:', element.id);
+                e.stopPropagation();
+                handleElementClick(element.id);
+              }}
+              className={`cursor-move ${selectedId === element.id ? 'ring-2 ring-primary' : ''}`}
+            >
+              <div
+                style={{
+                  width: '70px',
+                  height: '70px',
+                  backgroundColor: element.backgroundColor,
+                  position: 'absolute',
+                  top: '15px',
+                  left: '15px',
+                  transform: 'rotate(45deg)',
+                  boxShadow: '0 4px 8px rgba(0, 0, 0, 0.2)'
+                }}
+              />
+            </div>
+          );
+        } else if (element.shapeType === 'oval') {
+          console.log('Rendering oval with ID:', element.id);
+          return (
+            <div
+              key={element.id}
+              id={element.id}
+              style={{
+                ...element.style,
+                backgroundColor: element.backgroundColor,
+                borderRadius: '50%',
+                transform: `${element.style.transform} scaleX(1.5)`,
+                boxShadow: '0 4px 8px rgba(0, 0, 0, 0.2)'
+              }}
+              onClick={(e) => {
+                console.log('Oval clicked:', element.id);
+                e.stopPropagation();
+                handleElementClick(element.id);
+              }}
+              className={`cursor-move ${selectedId === element.id ? 'ring-2 ring-primary' : ''}`}
+            />
+          );
+        } else if (element.shapeType === 'star') {
+          console.log('Rendering star with ID:', element.id);
+          return (
+            <div
+              key={element.id}
+              id={element.id}
+              style={{
+                ...element.style,
+                position: 'absolute',
+                width: '100px',
+                height: '100px',
+                overflow: 'visible'
+              }}
+              onClick={(e) => {
+                console.log('Star clicked:', element.id);
+                e.stopPropagation();
+                handleElementClick(element.id);
+              }}
+              className={`cursor-move ${selectedId === element.id ? 'ring-2 ring-primary' : ''}`}
+            >
+              <svg
+                width="100"
+                height="100"
+                viewBox="0 0 100 100"
+                style={{
+                  position: 'absolute',
+                  top: '0',
+                  left: '0',
+                  filter: 'drop-shadow(0 4px 4px rgba(0, 0, 0, 0.2))'
+                }}
+              >
+                <polygon
+                  points="50,0 61.8,35.4 100,35.4 69.1,57.3 80.9,92.7 50,70.7 19.1,92.7 30.9,57.3 0,35.4 38.2,35.4"
+                  fill={element.backgroundColor}
+                />
+              </svg>
+            </div>
+          );
         }
         return null;
       default:
@@ -529,13 +664,102 @@ export const EditableCanvas = () => {
           saveToHistory(newElements);
         }
       };
+
+      // Event listener for changing font family
+      const handleChangeFontFamily = (event: CustomEvent) => {
+        const newFontFamily = event.detail;
+        if (selectedId) {
+          // Update the selected text element's font family
+          const newElements = elements.map(el => {
+            if (el.id === selectedId && el.type === 'text') {
+              return { ...el, fontFamily: newFontFamily };
+            }
+            return el;
+          });
+          setElements(newElements);
+          saveToHistory(newElements);
+        }
+      };
+
+      // Event listener for changing font size
+      const handleChangeFontSize = (event: CustomEvent) => {
+        const newFontSize = event.detail;
+        if (selectedId) {
+          // Update the selected text element's font size
+          const newElements = elements.map(el => {
+            if (el.id === selectedId && el.type === 'text') {
+              return { ...el, fontSize: newFontSize };
+            }
+            return el;
+          });
+          setElements(newElements);
+          saveToHistory(newElements);
+        }
+      };
+
+      // Event listener for toggling bold
+      const handleToggleBold = (event: CustomEvent) => {
+        if (selectedId) {
+          // Toggle the selected text element's bold state
+          const newElements = elements.map(el => {
+            if (el.id === selectedId && el.type === 'text') {
+              return { ...el, isBold: !el.isBold };
+            }
+            return el;
+          });
+          setElements(newElements);
+          saveToHistory(newElements);
+        }
+      };
+
+      // Event listener for toggling italic
+      const handleToggleItalic = (event: CustomEvent) => {
+        if (selectedId) {
+          // Toggle the selected text element's italic state
+          const newElements = elements.map(el => {
+            if (el.id === selectedId && el.type === 'text') {
+              return { ...el, isItalic: !el.isItalic };
+            }
+            return el;
+          });
+          setElements(newElements);
+          saveToHistory(newElements);
+        }
+      };
+
+      // Event listener for toggling underline
+      const handleToggleUnderline = (event: CustomEvent) => {
+        if (selectedId) {
+          // Toggle the selected text element's underline state
+          const newElements = elements.map(el => {
+            if (el.id === selectedId && el.type === 'text') {
+              return { ...el, isUnderline: !el.isUnderline };
+            }
+            return el;
+          });
+          setElements(newElements);
+          saveToHistory(newElements);
+        }
+      };
       
+      // Event listener for adding images
+      const handleAddImage = (event: CustomEvent) => {
+        const { src, alt } = event.detail;
+        addImageElement(src, alt);
+      };
+
       // Add event listeners
       canvasElement.addEventListener('addShape', handleAddShape as EventListener);
       canvasElement.addEventListener('addText', handleAddText);
       canvasElement.addEventListener('editText', handleEditText as EventListener);
       canvasElement.addEventListener('changeTextColor', handleChangeTextColor as EventListener);
       canvasElement.addEventListener('changeShapeColor', handleChangeShapeColor as EventListener);
+      canvasElement.addEventListener('changeFontFamily', handleChangeFontFamily as EventListener);
+      canvasElement.addEventListener('changeFontSize', handleChangeFontSize as EventListener);
+      canvasElement.addEventListener('toggleBold', handleToggleBold as EventListener);
+      canvasElement.addEventListener('toggleItalic', handleToggleItalic as EventListener);
+      canvasElement.addEventListener('toggleUnderline', handleToggleUnderline as EventListener);
+      canvasElement.addEventListener('addImage', handleAddImage as EventListener);
       
       // Clean up event listeners
       return () => {
@@ -544,6 +768,12 @@ export const EditableCanvas = () => {
         canvasElement.removeEventListener('editText', handleEditText as EventListener);
         canvasElement.removeEventListener('changeTextColor', handleChangeTextColor as EventListener);
         canvasElement.removeEventListener('changeShapeColor', handleChangeShapeColor as EventListener);
+        canvasElement.removeEventListener('changeFontFamily', handleChangeFontFamily as EventListener);
+        canvasElement.removeEventListener('changeFontSize', handleChangeFontSize as EventListener);
+        canvasElement.removeEventListener('toggleBold', handleToggleBold as EventListener);
+        canvasElement.removeEventListener('toggleItalic', handleToggleItalic as EventListener);
+        canvasElement.removeEventListener('toggleUnderline', handleToggleUnderline as EventListener);
+        canvasElement.removeEventListener('addImage', handleAddImage as EventListener);
       };
     }
   }, [canvasRef, selectedId]);
@@ -705,6 +935,39 @@ export const EditableCanvas = () => {
                 const element = document.getElementById(selectedId);
                 if (element) {
                   targetRef.current = element;
+                  
+                  // Initialize position data from the element's style
+                  const style = window.getComputedStyle(element);
+                  const transform = style.transform;
+                  
+                  // Extract translation values from the transform matrix
+                  if (transform && transform !== 'none') {
+                    const matrix = new DOMMatrix(transform);
+                    element.dataset.x = String(matrix.e); // translateX
+                    element.dataset.y = String(matrix.f); // translateY
+                  } else {
+                    // If no transform, use the element's position
+                    const left = parseInt(style.left) || 0;
+                    const top = parseInt(style.top) || 0;
+                    element.dataset.x = String(left);
+                    element.dataset.y = String(top);
+                    
+                    // Fallback to getBoundingClientRect if left/top are not set
+                    if (left === 0 && top === 0) {
+                      const rect = element.getBoundingClientRect();
+                      const containerRect = canvasRef.current?.getBoundingClientRect() || { left: 0, top: 0 };
+                      element.dataset.x = String(rect.left - containerRect.left);
+                      element.dataset.y = String(rect.top - containerRect.top);
+                    }
+                  }
+                  
+                  // Set z-index to bring selected element to front
+                  const highestZIndex = elements.reduce((highest, el) => {
+                    const currentZ = parseInt(el.style.zIndex || '0');
+                    return currentZ > highest ? currentZ : highest;
+                  }, 0);
+                  element.style.zIndex = String(highestZIndex + 1);
+                  
                   return { target: element };
                 } else {
                   console.warn('Element not found in DOM during render start');
@@ -712,6 +975,41 @@ export const EditableCanvas = () => {
                   return { target: null };
                 }
               }
+              
+              // Initialize position data for the target if it exists
+              if (target) {
+                const style = window.getComputedStyle(target);
+                const transform = style.transform;
+                
+                // Extract translation values from the transform matrix
+                if (transform && transform !== 'none') {
+                  const matrix = new DOMMatrix(transform);
+                  target.dataset.x = String(matrix.e); // translateX
+                  target.dataset.y = String(matrix.f); // translateY
+                } else {
+                  // If no transform, use the element's position
+                  const left = parseInt(style.left) || 0;
+                  const top = parseInt(style.top) || 0;
+                  target.dataset.x = String(left);
+                  target.dataset.y = String(top);
+                  
+                  // Fallback to getBoundingClientRect if left/top are not set
+                  if (left === 0 && top === 0) {
+                    const rect = target.getBoundingClientRect();
+                    const containerRect = canvasRef.current?.getBoundingClientRect() || { left: 0, top: 0 };
+                    target.dataset.x = String(rect.left - containerRect.left);
+                    target.dataset.y = String(rect.top - containerRect.top);
+                  }
+                }
+                
+                // Set z-index to bring selected element to front
+                const highestZIndex = elements.reduce((highest, el) => {
+                  const currentZ = parseInt(el.style.zIndex || '0');
+                  return currentZ > highest ? currentZ : highest;
+                }, 0);
+                target.style.zIndex = String(highestZIndex + 1);
+              }
+              
               return { target };
             }}
             onDragEnd={({ target, isDrag, lastEvent }) => {
@@ -724,14 +1022,14 @@ export const EditableCanvas = () => {
               }
               
               try {
+                // Get the final position from the dataset
+                const x = parseFloat(target.dataset.x || '0');
+                const y = parseFloat(target.dataset.y || '0');
+                
                 // Extract any existing rotation from the current transform
                 const currentTransform = target.style.transform || '';
                 const rotateMatch = currentTransform.match(/rotate\([^)]*\)/);
                 const rotateValue = rotateMatch ? rotateMatch[0] : 'rotate(0deg)';
-                
-                // Get the final position from the dataset
-                const x = parseFloat(target.dataset.x || '0');
-                const y = parseFloat(target.dataset.y || '0');
                 
                 // Create a transform that preserves rotation but updates translation
                 const translateValue = `translate(${x}px, ${y}px)`;
@@ -744,9 +1042,7 @@ export const EditableCanvas = () => {
                     // Create a deep copy of the element's style with updated transform
                     const newStyle = {
                       ...el.style,
-                      transform: newTransform,
-                      left: `${x}px`,
-                      top: `${y}px`
+                      transform: newTransform
                     };
                     
                     return {
@@ -757,43 +1053,42 @@ export const EditableCanvas = () => {
                   return el;
                 });
                 
-                // Apply the transform to the DOM element as well
-                target.style.transform = newTransform;
-                target.style.left = `${x}px`;
-                target.style.top = `${y}px`;
-                
                 setElements(newElements);
                 saveToHistory(newElements);
               } catch (error) {
                 console.error('Error in onDragEnd handler:', error);
               }
             }}
-            onDrag={({ target, transform, beforeTranslate }) => {
+            onDrag={({ target, transform, beforeTranslate, delta }) => {
                 if (!target) {
                   console.warn('No target in onDrag');
                   return;
                 }
                 
                 try {
+                  // Get the current position from the element's style or dataset
+                  const currentX = parseFloat(target.dataset.x || '0');
+                  const currentY = parseFloat(target.dataset.y || '0');
+                  
+                  // Calculate the new position by adding the delta
+                  const newX = currentX + delta[0];
+                  const newY = currentY + delta[1];
+                  
                   // Extract any existing rotation from the current transform
                   const currentTransform = target.style.transform || '';
                   const rotateMatch = currentTransform.match(/rotate\([^)]*\)/);
                   const rotateValue = rotateMatch ? rotateMatch[0] : 'rotate(0deg)';
                   
                   // Create a transform that preserves rotation but updates translation
-                  const translateValue = `translate(${beforeTranslate[0]}px, ${beforeTranslate[1]}px)`;
+                  const translateValue = `translate(${newX}px, ${newY}px)`;
                   const newTransform = `${translateValue} ${rotateValue}`;
                   
                   // Apply the new transform
                   target.style.transform = newTransform;
                   
                   // Store the position data for more accurate positioning
-                  target.dataset.x = String(beforeTranslate[0]);
-                  target.dataset.y = String(beforeTranslate[1]);
-                  
-                  // Also update the left/top properties to ensure consistent positioning
-                  target.style.left = `${beforeTranslate[0]}px`;
-                  target.style.top = `${beforeTranslate[1]}px`;
+                  target.dataset.x = String(newX);
+                  target.dataset.y = String(newY);
                   
                   // Ensure the element being dragged stays on top
                   if (selectedId) {
